@@ -15,6 +15,8 @@ export const DEMO_TH = {
   co_warn: 7.5, co_fire: 15.0,
   pm25_warn: 120.0, pm25_fire: 150.0,
   pm10_warn: 120.0, pm10_fire: 150.0,
+  pm1_warn: 120.0, pm1_fire: 150.0,
+  pm4_warn: 120.0, pm4_fire: 150.0,
 };
 export const LEVEL_NAMES = ["NORMAL", "WARNING", "FIRE SUSPECTED", "FIRE ALERT"];
 
@@ -39,7 +41,7 @@ function demoClassify(temp, co, pm25, pm10) {
   return 0;
 }
 
-const NODES = [["node-01", "Kitchen"], ["node-02", "Workshop"], ["node-03", "Storage"]];
+const NODES = [["node-01", "Node 1"]];
 const r = (a, b) => a + Math.random() * (b - a);
 
 function demoStream(push) {
@@ -52,6 +54,7 @@ function demoStream(push) {
       if (d.force === "fire") Object.assign(d, { co: r(16, 40), temp: r(41, 62), pm25: r(150, 220), pm10: r(155, 250) });
       else if (d.force === "warn") Object.assign(d, { co: r(7.5, 14), temp: r(35.5, 39), pm25: r(120, 145), pm10: r(120, 145) });
       else { d.co = Math.max(1, d.co + r(-.6, .6) + (4 + d.base - d.co) * .1); d.temp += r(-.2, .2) + (22 + d.base - d.temp) * .05; d.pm25 = Math.max(2, d.pm25 + r(-1, 1) + (8 + d.base * 2 - d.pm25) * .1); d.pm10 = Math.max(d.pm25, d.pm10 + r(-1, 1)); }
+      d.pm1 = d.pm25 * 0.7; d.pm4 = (d.pm25 + d.pm10) / 2;
       d.smoke = d.pm25 >= DEMO_TH.pm25_fire || d.pm10 >= DEMO_TH.pm10_fire;
       d.level = demoClassify(d.temp, d.co, d.pm25, d.pm10);
       d.level_name = LEVEL_NAMES[d.level];
@@ -106,11 +109,11 @@ export async function loadHistory(device, range, metric) {
   if (!DEMO) {
     const rows = await get(`/api/v1/readings?device_id=${device}&range=${range}`);
     return rows
-      .map((x) => ({ t: x.ts, co: x.co_ppm, temp: x.temp_c, pm25: x.pm25, pm10: x.pm10 }))
+      .map((x) => ({ t: x.ts, co: x.co_ppm, temp: x.temp_c, pm25: x.pm25, pm10: x.pm10, pm1: x.pm1, pm4: x.pm4 }))
       .filter((x) => x[metric] != null)
       .map((x) => ({ ...x, [metric]: Number(x[metric]) }));
   }
   const n = range === "1h" ? 60 : range === "24h" ? 96 : 168;
-  const base = { co: 5, temp: 22, pm25: 9, pm10: 15 }[metric];
+  const base = { co: 5, temp: 22, pm25: 9, pm10: 15, pm1: 6, pm4: 12 }[metric];
   return Array.from({ length: n }, (_, i) => ({ t: i, [metric]: Math.max(0, base * (1 + .15 * Math.sin(i / n * 6.28 * (range === "7d" ? 7 : 1))) + r(-.3, .3) * base * .3) }));
 }

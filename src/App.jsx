@@ -6,16 +6,16 @@ import { enableAlerts } from "./push.js";
 
 const LEVEL = ["Normal", "Warning", "Fire suspected", "Fire alert"];
 const CLS = ["", "warn", "crit", "crit"];
-const METRICS = { co: "CO", temp: "Temperature", pm25: "PM2.5", pm10: "PM10" };
+const METRICS = { co: "CO", temp: "Temperature", pm1: "PM1", pm25: "PM2.5", pm4: "PM4", pm10: "PM10" };
 const RANGES = { "1h": "1 hour", "24h": "24 hours", "7d": "7 days" };
 const TABS = [
-  ["overview", "Overview", "◧"],
-  ["sensors", "Sensors", "◉"],
-  ["history", "History", "∿"],
-  ["alerts", "Alerts", "▲"],
-  ["camera", "Camera", "▣"],
-  ["devices", "Devices", "▣"],
-  ["admin", "Admin", "⚙"]
+  ["overview", "Overview", "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"],
+  ["sensors", "Sensors", "M12 12h.01M8 16a6 6 0 010-8M16 8a6 6 0 010 8M5 19a10 10 0 010-14M19 5a10 10 0 010 14"],
+  ["history", "History", "M3 3v18h18M7 15l4-5 3 3 5-7"],
+  ["alerts", "Alerts", "M12 3l10 18H2zM12 10v5M12 18h.01"],
+  ["camera", "Camera", "M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 100-8 4 4 0 000 8z"],
+  ["devices", "Devices", "M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3"],
+  ["admin", "Admin", "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4"]
 ];
 
 export default function App() {
@@ -155,9 +155,12 @@ export default function App() {
     <div className="app">
       <aside className="side">
         <div className="brand">
+          <img src={import.meta.env.BASE_URL + "icon-192.png"} alt="" />
+          <div>
           <h1>FIRESENSE</h1>
           <div className="sub">
             {admin ? "Admin" : "Public view"}
+          </div>
           </div>
         </div>
 
@@ -168,7 +171,8 @@ export default function App() {
               className={tab === k ? "on" : ""}
               onClick={() => go(k)}
             >
-              <span aria-hidden="true">{ic}</span> {label}
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ic} /></svg>
+              {label}
               {k === "alerts" && open > 0 && (
                 <b className="badge">{open}</b>
               )}
@@ -190,7 +194,7 @@ export default function App() {
           <h2 className="title">
             {(TABS.find((t) => t[0] === tab) || TABS[0])[1]}
           </h2>
-          <Banner worst={worst} compact />
+          {data && <Banner worst={worst} devices={devices} />}
         </div>
 
         {!data ? (
@@ -349,7 +353,9 @@ function Sensors({ devices, setSel }) {
             <th>Status</th>
             <th>CO (ppm)</th>
             <th>Temp (°C)</th>
+            <th>PM1</th>
             <th>PM2.5</th>
+            <th>PM4</th>
             <th>PM10</th>
             <th>Smoke</th>
           </tr>
@@ -376,7 +382,9 @@ function Sensors({ devices, setSel }) {
               </td>
               <td className="mono">{d.co.toFixed(1)}</td>
               <td className="mono">{d.temp.toFixed(1)}</td>
+              <td className="mono">{d.pm1.toFixed(0)}</td>
               <td className="mono">{d.pm25.toFixed(0)}</td>
+              <td className="mono">{d.pm4.toFixed(0)}</td>
               <td className="mono">{d.pm10.toFixed(0)}</td>
               <td>
                 <span className={"pill " + (d.smoke ? "crit" : "")}>
@@ -419,19 +427,26 @@ function Alerts({ log }) {
 }
 
 
-function Banner({ worst, compact }) {
+function Banner({ worst, compact, devices = [] }) {
   const l = worst?.level ?? 0;
+  const on = devices.filter((d) => d.online);
+  const peak = (k) => (on.length ? Math.max(...on.map((d) => d[k])).toFixed(1) : "—");
   return (
     <div className={"banner " + CLS[l]}>
+      <div className="orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d={l ? "M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-6 1 2 2 2 3 2 1-2 0-5 0-7z" : "M4 12l5 5L20 6"} />
+        </svg>
+      </div>
       <span>
         <b>
-          {["All clear", "Fire warning", "Fire suspected", "Fire alert"][l]}
+          {on.length ? ["All clear", "Fire warning", "Fire suspected", "Fire alert"][l] : "No sensors online"}
         </b>
         {!compact && (
           <>
             <br />
             <span className="sub" style={{ color: "inherit" }}>
-              {[
+              {!on.length ? "Check the sensor nodes and gateway." : [
                 "All online sensors read normal.",
                 "Readings are above warning limits.",
                 "Two sensor types at fire level. Check the area now.",
@@ -441,23 +456,36 @@ function Banner({ worst, compact }) {
           </>
         )}
       </span>
-      <span className="mono">{l ? worst.name : ""}</span>
+      {l > 0 && <span className="pill off">{worst.name}</span>}
+      <div className="stats">
+        <div><strong>{on.length}/{devices.length}</strong>Sensors online</div>
+        <div><strong>{peak("temp")} °C</strong>Highest temperature</div>
+        <div><strong>{peak("co")} ppm</strong>Highest CO</div>
+      </div>
     </div>
   );
 }
 
 
 function Cards({ d, th }) {
-  const T = th || DEMO_TH;
+  const T = { ...DEMO_TH, ...th };
   const lvl = (v, warn, fire) =>
     (v >= fire ? "crit" : v >= warn ? "warn" : "");
 
-  const C = ({ label, v, unit, cls }) => (
+  const C = ({ label, v, unit, cls, warn, fire }) => (
     <div className={"card " + (cls || "")}>
       <div className="lbl">{label}</div>
       <div className="val mono">
         {v}<small>{unit}</small>
       </div>
+      {fire ? (<>
+      <div className="meter" aria-hidden="true">
+        <i style={{ width: Math.max(0, Math.min(100, v / (fire * 1.25) * 100)) + "%" }} />
+        <s style={{ left: warn / (fire * 1.25) * 100 + "%" }} />
+        <s style={{ left: "80%" }} />
+      </div>
+      <div className="sub">Fire at {fire} {unit}</div>
+      </>) : <div className="sub">No alert limit</div>}
     </div>
   );
 
@@ -468,24 +496,48 @@ function Cards({ d, th }) {
         v={d.co.toFixed(1)}
         unit="ppm"
         cls={lvl(d.co, T.co_warn, T.co_fire)}
+        warn={T.co_warn}
+        fire={T.co_fire}
       />
       <C
         label="Temperature"
         v={d.temp.toFixed(1)}
         unit="°C"
         cls={lvl(d.temp, T.temp_warn, T.temp_fire)}
+        warn={T.temp_warn}
+        fire={T.temp_fire}
+      />
+      <C
+        label="PM1"
+        v={d.pm1.toFixed(0)}
+        unit="µg/m³"
+        cls={lvl(d.pm1, T.pm1_warn, T.pm1_fire)}
+        warn={T.pm1_warn}
+        fire={T.pm1_fire}
       />
       <C
         label="PM2.5"
         v={d.pm25.toFixed(0)}
         unit="µg/m³"
         cls={lvl(d.pm25, T.pm25_warn, T.pm25_fire)}
+        warn={T.pm25_warn}
+        fire={T.pm25_fire}
+      />
+      <C
+        label="PM4"
+        v={d.pm4.toFixed(0)}
+        unit="µg/m³"
+        cls={lvl(d.pm4, T.pm4_warn, T.pm4_fire)}
+        warn={T.pm4_warn}
+        fire={T.pm4_fire}
       />
       <C
         label="PM10"
         v={d.pm10.toFixed(0)}
         unit="µg/m³"
         cls={lvl(d.pm10, T.pm10_warn, T.pm10_fire)}
+        warn={T.pm10_warn}
+        fire={T.pm10_fire}
       />
 
       <div className={"card " + (d.smoke ? "crit" : "")}>
@@ -529,13 +581,15 @@ function History({ device, th }) {
     };
   }, [device, range, metric]);
 
-  const T = th || DEMO_TH;
+  const T = { ...DEMO_TH, ...th };
 
   const lims = {
     co: [T.co_warn, T.co_fire],
     temp: [T.temp_warn, T.temp_fire],
     pm25: [T.pm25_warn, T.pm25_fire],
     pm10: [T.pm10_warn, T.pm10_fire],
+    pm4: [T.pm4_warn, T.pm4_fire],
+    pm1: [T.pm1_warn, T.pm1_fire],
   }[metric] || [];
 
   const W = 600, H = 190, L = 34, B = 20, PT = 8;
@@ -621,6 +675,14 @@ function History({ device, th }) {
         <text className="ax" x={W / 2} y="186">{lbl[1]}</text>
         <text className="ax" x={W - 24} y="186">{lbl[2]}</text>
 
+        {pts.length > 1 && (
+          <path
+            d={`${path} L${x(pts.length - 1)} ${H - B} L${L} ${H - B} Z`}
+            fill="var(--accent)"
+            opacity="0.12"
+          />
+        )}
+
         <path
           d={path}
           fill="none"
@@ -674,7 +736,7 @@ function Admin({ admin, setAdmin, sel, th }) {
     );
   }
 
-  const T = th || DEMO_TH;
+  const T = { ...DEMO_TH, ...th };
 
   const R = ({ label, warn, fire, unit }) => (
     <div className="row">
@@ -691,10 +753,12 @@ function Admin({ admin, setAdmin, sel, th }) {
         <h2>Alert thresholds</h2>
         <R label="Temperature" warn={T.temp_warn} fire={T.temp_fire} unit="°C" />
         <R label="Carbon monoxide" warn={T.co_warn} fire={T.co_fire} unit="ppm" />
+        <R label="PM1" warn={T.pm1_warn} fire={T.pm1_fire} unit="µg/m³" />
+        <R label="PM4" warn={T.pm4_warn} fire={T.pm4_fire} unit="µg/m³" />
         <R label="PM2.5" warn={T.pm25_warn} fire={T.pm25_fire} unit="µg/m³" />
         <R label="PM10" warn={T.pm10_warn} fire={T.pm10_fire} unit="µg/m³" />
         <p className="sub">
-          These values are set in main.py on the server. Change them there and redeploy.
+          PM1 and PM4 limits are set in useLive.js and only colour the dashboard. The other limits come from main.py on the server.
         </p>
       </div>
 
