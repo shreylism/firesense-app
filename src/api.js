@@ -29,7 +29,7 @@ export async function put(path, body) {
   return r.json();
 }
 
-export async function login(password) {
+export async function login(username, password) {
   if (DEMO) {
     token = "demo";
     return true;
@@ -39,7 +39,7 @@ export async function login(password) {
   const r = await fetch(API + "/api/v1/admin/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ username, password }),
   });
 
   if (!r.ok) return false;

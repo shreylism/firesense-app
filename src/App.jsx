@@ -709,6 +709,7 @@ function History({ device, th }) {
 
 
 function Admin({ admin, setAdmin, sel, th }) {
+  const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
 
@@ -716,6 +717,7 @@ function Admin({ admin, setAdmin, sel, th }) {
     return (
       <div className="card">
         <h2>Admin sign in</h2>
+        <input value={name} placeholder="Username" autoCapitalize="none" onChange={(e) => setName(e.target.value)} />{" "}
         <input
           type="password"
           value={pw}
@@ -724,9 +726,9 @@ function Admin({ admin, setAdmin, sel, th }) {
         />{" "}
         <button
           onClick={async () =>
-            (await login(pw))
+            (await login(name.trim(), pw))
               ? setAdmin(true)
-              : setErr("Wrong password.")
+              : setErr("Wrong name or password.")
           }
         >
           Sign in
@@ -781,7 +783,7 @@ function Admin({ admin, setAdmin, sel, th }) {
         <button
           onClick={() => {
             logout();
-            setAdmin(false);
+            location.reload(); // back to the login page
           }}
         >
           Sign out

@@ -96,3 +96,18 @@ body{background:radial-gradient(900px 420px at 90% -10%,#c2410c1c,transparent),v
 @media (prefers-reduced-motion:reduce){.crit .orb{animation:none}}
 @media(max-width:760px){.banner b{font-size:22px}.stats{margin:0;width:100%;justify-content:space-between;gap:10px}.val{font-size:28px}}
 .grid>.card:nth-child(6){--m:#0f8f86}.grid>.card:nth-child(7){--m:#8a6d3b}
+
+/* login */
+.login{min-height:100%;display:grid;place-items:center;padding:20px;background:radial-gradient(700px 500px at 50% 0,#c2410c66,transparent),linear-gradient(175deg,#1d3042,#0c131a)}
+.logincard{width:100%;max-width:380px;background:var(--surf);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 70px -20px #000a;text-align:center}
+.logincard img{width:64px;height:64px;border-radius:16px;margin:0 auto}
+.logincard h1{font-size:22px;letter-spacing:.06em}
+.logincard p{margin:0}
+.logincard label{text-align:left;font-weight:600;font-size:13px;margin-top:10px}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1;width:0}
+.logincard .primary{background:linear-gradient(90deg,#c2410c,#e2671f);border:0;color:#fff;padding:11px;margin-top:6px}
+.logincard .primary:disabled{opacity:.7;cursor:wait}
+.logincard .link{background:none;border:0;color:var(--accent);text-decoration:underline}
+.err{color:var(--crit);font-size:13px}
+.logincard input{width:100%;padding:11px 12px}
+.logincard .pwrow input{width:0}
